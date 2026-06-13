@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SSC Vocab</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Segoe UI', sans-serif; transition: background 0.3s; }
+  .card { border-radius: 16px; margin-bottom: 12px; border: 1.5px solid #e0e4f7; cursor: pointer; transition: all 0.22s; overflow: hidden; }
+  .card.open { border-color: #b8adff; box-shadow: 0 4px 20px rgba(108,99,255,0.13); }
+  .hint-bar { margin: 0 16px 14px; background: #f3f1ff; border-radius: 10px; padding: 8px 12px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #555577; }
+  .eng-box { background: #f0f4ff; border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; }
+  .hindi-box { background: #ede9ff; border-radius: 10px; padding: 10px 14px; border: 1px solid #d0c4ff; }
+  .label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px; }
+  .pos-badge { font-size: 11px; font-weight: 700; color: #fff; border-radius: 8px; padding: 2px 8px; flex-shrink:0; }
+  .tab-scroll { overflow-x: auto; display: flex; gap: 8px; padding: 0 16px 12px; scrollbar-width: none; }
+  .tab-scroll::-webkit-scrollbar { display: none; }
+  .tab-btn { white-space: nowrap; padding: 7px 16px; border-radius: 20px; border: none; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.2s; }
+  .tab-btn.active { background: #fff; color: #6C63FF; font-weight: 800; }
+  .tab-btn.inactive { background: rgba(255,255,255,0.18); color: #fff; }
+  .reveal-section { padding: 0 16px 14px; }
+  .top-row { padding: 14px 16px 12px; display: flex; align-items: center; justify-content: space-between; }
+  .word-area { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex:1; }
+  .word-num { font-size: 11px; font-weight: 700; min-width: 24px; flex-shrink:0; }
+  .word-text { font-size: 19px; font-weight: 800; }
+  .right-area { display: flex; align-items: center; gap: 6px; flex-shrink:0; }
+  .arrow { font-size: 12px; opacity: 0.5; }
+  .tts-btn { background:none; border:none; cursor:pointer; font-size:15px; padding:0 3px; line-height:1; vertical-align:middle; opacity:0.75; transition:opacity 0.15s, transform 0.1s; }
+  .tts-btn:active { opacity:1; transform:scale(0.85); }
+  .bm-btn { background: none; border: none; cursor: pointer; font-size: 20px; padding: 2px 4px; line-height: 1; }
+  .star-btn { background: none; border: none; cursor: pointer; font-size: 18px; padding: 2px 4px; line-height: 1; }
+  .important-badge { font-size: 10px; font-weight: 800; background: linear-gradient(135deg,#FFD700,#FFA500); color: #5a3a00; border-radius: 8px; padding: 2px 7px; margin-left: 2px; letter-spacing: 0.3px; }
+  .bm-section-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; margin: 18px 0 8px; opacity: 0.6; }
+  .ctrl-bar { max-width: 600px; margin: 0 auto; padding: 12px 16px 4px; display: flex; gap: 8px; }
+  .ctrl-btn { flex: 1; padding: 9px 0; border-radius: 12px; border: none; cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.2s; }
+  .bm-page { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; }
+  .bm-header { padding: 16px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .bm-back { background: rgba(255,255,255,0.2); border: none; border-radius: 10px; padding: 8px 14px; color: #fff; cursor: pointer; font-size: 14px; font-weight: 700; }
+  .bm-cards { flex: 1; overflow-y: auto; padding: 16px; max-width: 600px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+  .bm-count { background: #FFD700; color: #333; border-radius: 8px; padding: 1px 6px; font-size: 10px; font-weight: 800; margin-left: 6px; }
+  .empty { text-align: center; padding: 60px 20px; }
+  .coming { text-align: center; padding: 60px 20px; }
+  body.dark .card { background: #1c1f2e; border-color: #2e3148; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+  body.dark .card.open { border-color: #5540cc; box-shadow: 0 4px 20px rgba(108,99,255,0.25); }
+  body.dark .hint-bar { background: #1a1d30; color: #9fa8da; }
+  body.dark .eng-box { background: #1e2540; }
+  body.dark .hindi-box { background: #2a2060; border-color: #4a4080; }
+  body.dark .bm-page { background: #0f1117; color: #e8eaf6; }
+  body.dark { background: #0f1117; color: #e8eaf6; }
+  body.light { background: #f5f7ff; color: #1a1a2e; }
+  body.light .card { background: #fff; }
+  body.light .bm-page { background: #f5f7ff; color: #1a1a2e; }
+</style>
+</head>
+<body class="light">
+<div id="app"></div>
+<script>
+const owsData = [
+  // PAGE 1 (1-23)
+  { id:1,  phrase:"Become less intense or widespread", word:"Abate", pos:"V.", hindi:"कम या मंद कर देना" },
+  { id:2,  phrase:"A place where animals are slaughtered for consumption as food", word:"Abattoir", pos:"N.", hindi:"बधशाला" },
+  { id:3,  phrase:"The superior of a monastery", word:"Abbot", pos:"N.", hindi:"मठ का प्रमुख" },
+  { id:4,  phrase:"To reduce to a shorter form intended to stand for the whole", word:"Abbreviation", pos:"N.", hindi:"किसी शब्द या वाक्यांश का संक्षिप्त रूप" },
+  { id:5,  phrase:"To give up one's authority or throne", word:"Abdicate", pos:"V.", hindi:"अपना पद (या दावा) छोड़ देना" },
+  { id:6,  phrase:"Act of giving up the throne", word:"Abdication", pos:"N.", hindi:"अपने अधिकार अथवा पद का त्याग करने की क्रिया" },
+  { id:7,  phrase:"Deviation from the right course", word:"Aberration", pos:"N.", hindi:"असामान्यता" },
+  { id:8,  phrase:"The act of washing oneself", word:"Ablution", pos:"N.", hindi:"हाथ या शरीर को धोने / साफ करने की क्रिया" },
+  { id:9,  phrase:"Formally put an end to a system, practice, or institution", word:"Abolish", pos:"V.", hindi:"किसी रिवाज या स्थापित नियम का अंत करना" },
+  { id:10, phrase:"Existing in a land from the earliest times or from before the arrival of colonists", word:"Aboriginal", pos:"Adj.", hindi:"किसी देश के मूल निवासी" },
+  { id:11, phrase:"The inhabitants living from earliest times in a country // The original inhabitants/natives of a country", word:"Aborigines", pos:"N.", hindi:"किसी देश के मूल निवासी" },
+  { id:12, phrase:"To shorten a piece of writing without losing the sense", word:"Abridge", pos:"V.", hindi:"छोटा कर देना" },
+  { id:13, phrase:"A shortened version of a larger work", word:"Abridgement", pos:"N.", hindi:"संक्षिप्त करने की क्रिया" },
+  { id:14, phrase:"Cancel or do away with (a law or agreement)", word:"Abrogate", pos:"V.", hindi:"निरस्त या रद्द कर देना" },
+  { id:15, phrase:"Formal forgiveness of a person's sins", word:"Absolution", pos:"N.", hindi:"पापमुक्ति" },
+  { id:16, phrase:"Wildly unreasonable, illogical or ridiculous", word:"Absurd", pos:"Adj.", hindi:"बेतुका" },
+  { id:17, phrase:"To increase the speed", word:"Accelerate", pos:"V.", hindi:"गति बढ़ाना" },
+  { id:18, phrase:"Any award, honour or laudatory notice", word:"Accolade", pos:"N.", hindi:"पुरस्कार / सम्मान" },
+  { id:19, phrase:"A person who helps another to commit a crime or to do something morally wrong // A partner in crime", word:"Accomplice", pos:"N.", hindi:"सह-अपराधी" },
+  { id:20, phrase:"Be harmonious or consistent with", word:"Accord", pos:"V.", hindi:"अनुरूप होना" },
+  { id:21, phrase:"A person whose profession is to keep accounts", word:"Accountant", pos:"N.", hindi:"मुनीम / लेखपाल" },
+  { id:22, phrase:"Sharp and direct", word:"Acerbic", pos:"Adj.", hindi:"कड़वा स्वभाव" },
+  { id:23, phrase:"The scientific study of sound", word:"Acoustics", pos:"N.", hindi:"ध्वनि-विज्ञान" },
+  // PAGE 2 (24-46)
+  { id:24, phrase:"To decide and state officially in court that somebody is not guilty of a crime", word:"Acquit", pos:"V.", hindi:"बरी (दोषमुक्त) कर देना" },
+  { id:25, phrase:"One who performs daring gymnastic feats // An entertainer who performs difficult physical feats", word:"Acrobat", pos:"N.", hindi:"हवाई करतब करने वाला" },
+  { id:26, phrase:"An abbreviation formed from the initial letters of other words and pronounced as a word", word:"Acronym", pos:"N.", hindi:"शब्दों के पहले अक्षरों से बना शब्द" },
+  { id:27, phrase:"Fear of great heights", word:"Acrophobia", pos:"N.", hindi:"ऊँचाई का डर" },
+  { id:28, phrase:"To do something // to behave in a particular way // to perform a part in a play / film / function", word:"Act", pos:"V.", hindi:"कार्य करना" },
+  { id:29, phrase:"Make a machine active or operative", word:"Activate", pos:"V.", hindi:"सक्रिय करना" },
+  { id:30, phrase:"The ability to make good judgments and take quick decisions // Sharpness and accuracy of judgement", word:"Acumen", pos:"N.", hindi:"कुशाग्र बुद्धि" },
+  { id:31, phrase:"A person who is physically dependent on a substance / harmful drugs", word:"Addict", pos:"N.", hindi:"नशेड़ी" },
+  { id:32, phrase:"Believe in and follow the practices of", word:"Adhere", pos:"V.", hindi:"पालन करना" },
+  { id:33, phrase:"The period between the beginning of puberty and adulthood", word:"Adolescence", pos:"N.", hindi:"किशोरावस्था" },
+  { id:34, phrase:"An extremely young man", word:"Adonis", pos:"N.", hindi:"खूबसूरत नौजवान" },
+  { id:35, phrase:"Make impure by adding inferior substances", word:"Adulterate", pos:"V.", hindi:"मिलावट करना" },
+  { id:36, phrase:"A person who supports or speaks in favour of something", word:"Advocate", pos:"N.", hindi:"वकील / अधिवक्ता" },
+  { id:37, phrase:"Growing / existing / living in air", word:"Aerial", pos:"Adj.", hindi:"हवाई" },
+  { id:38, phrase:"Concerned with beauty or the appreciation of beauty", word:"Aesthetic", pos:"Adj.", hindi:"सौन्दर्यबोधी" },
+  { id:39, phrase:"A list of items to be discussed at a meeting", word:"Agenda", pos:"N.", hindi:"कार्यसूची" },
+  { id:40, phrase:"Always ready to attack or quarrel // One who is hostile and violent", word:"Aggressive", pos:"Adj.", hindi:"आक्रामक" },
+  { id:41, phrase:"One who is not sure about God's existence", word:"Agnostic", pos:"N.", hindi:"ईश्वर के बारे में संशयवादी व्यक्ति" },
+  { id:42, phrase:"Extreme mental or physical suffering", word:"Agony", pos:"N.", hindi:"कष्ट" },
+  { id:43, phrase:"A blank book for keeping a collection of photographs, stamps or pictures", word:"Album", pos:"N.", hindi:"चित्र संग्रह की किताब" },
+  { id:44, phrase:"Fear of pain", word:"Algophobia", pos:"N.", hindi:"शरीर में कष्ट होने का डर" },
+  { id:45, phrase:"A person belonging to a foreign country // different from what you are used to // A fictional being from another world", word:"Alien", pos:"N.", hindi:"अजनबी" },
+  { id:46, phrase:"An allowance made to a wife by her husband, when they are legally separated", word:"Alimony", pos:"N.", hindi:"परित्यक्ता पत्नी के लिये गुजारा भत्ता" },
+  // PAGE 3 (47-64)
+  { id:47, phrase:"A story, play, picture, etc. in which each character / event is a symbol representing an idea / a quality, such as truth, evil, death, etc.", word:"Allegory", pos:"N.", hindi:"नीति कथा" },
+  { id:48, phrase:"Words that begin with the same letter, syllable or sound // Repetition of an initial sound in two or more words of a line", word:"Alliteration", pos:"N.", hindi:"अनुप्रास अलंकार" },
+  { id:49, phrase:"Soil deposited by flowing water", word:"Alluvium", pos:"N.", hindi:"पानी के बहाव द्वारा बिछाई गयी मिट्टी" },
+  { id:50, phrase:"The school or college in which one has been educated", word:"Alma Mater", pos:"N.", hindi:"जहाँ शिक्षा पाई वह संस्था" },
+  { id:51, phrase:"Mountain climbing", word:"Alpinism", pos:"N.", hindi:"पर्वतारोहण" },
+  { id:52, phrase:"A table or flat surface where offerings are made to a deity", word:"Altar", pos:"N.", hindi:"वह स्थान जहाँ भगवान पर चढ़ाने वाली सामग्रियाँ रखी जाती है" },
+  { id:53, phrase:"Instrument that measures the altitude of the land surface", word:"Altimeter", pos:"N.", hindi:"ऊँचाई नापने का यंत्र" },
+  { id:54, phrase:"The height above sea level", word:"Altitude", pos:"N.", hindi:"ऊंचाई" },
+  { id:55, phrase:"Someone who makes charitable donations intended to increase human wellbeing", word:"Altruist", pos:"N.", hindi:"परोपकारी" },
+  { id:56, phrase:"A former student of a school, college or university", word:"Alumnus", pos:"N.", hindi:"भूतपूर्व छात्र" },
+  { id:57, phrase:"One who plays for pleasure rather than as a profession // A person who is neither well experienced nor professional // A non-professional who is inept at a particular activity", word:"Amateur", pos:"N.", hindi:"शौकीन व्यक्ति" },
+  { id:58, phrase:"Fear of riding in a car", word:"Amaxophobia", pos:"N.", hindi:"वाहनों का डर" },
+  { id:59, phrase:"A diplomatic representative in another country", word:"Ambassador", pos:"N.", hindi:"राजदूत" },
+  { id:60, phrase:"Able to use the left hand and right hand equally well", word:"Ambidextrous", pos:"N.", hindi:"उभयहस्त (दोनों हाथों से समान रूप से काम करने वाला)" },
+  { id:61, phrase:"Capable of being understood in either of two or more possible senses, and therefore not definite", word:"Ambiguous", pos:"Adj.", hindi:"संदिग्धार्थी / अस्पष्ट" },
+  { id:62, phrase:"Having or showing both good and bad feelings", word:"Ambivalent", pos:"Adj.", hindi:"उभयभावी (किसी चीज़ के बारे में दोहरे मनोभाव वाला)" },
+  { id:63, phrase:"One who has the qualities like shyness and openness at the same time", word:"Ambivert", pos:"N.", hindi:"अन्तेमुखी और बहिर्मुखी दोनों प्रतिभा बराबर" },
+  { id:64, phrase:"Walk or move at a slow, relaxed pace // To walk aimlessly", word:"Amble", pos:"V.", hindi:"धीमी गति में चलना" },
+  // PAGE 4 (65-85)
+  { id:65, phrase:"Make (something bad or unsatisfactory) better", word:"Ameliorate", pos:"V.", hindi:"बेहतर बनाने के लिए सुधार करना" },
+  { id:66, phrase:"Readily reacting to suggestions and influences // willing to be guided or controlled", word:"Amenable", pos:"Adj.", hindi:"आज्ञाकारी" },
+  { id:67, phrase:"Someone who is friendly and good natured", word:"Amicable", pos:"Adj.", hindi:"मैत्रीपूर्ण / सौहार्दपूर्ण" },
+  { id:68, phrase:"A partial or total loss of memory", word:"Amnesia", pos:"N.", hindi:"भूलने की बीमारी" },
+  { id:69, phrase:"An official pardon // the formal act of liberating someone", word:"Amnesty", pos:"N.", hindi:"राज-क्षमा" },
+  { id:70, phrase:"Not following any moral rules and not caring about right / wrong", word:"Amoral", pos:"Adj.", hindi:"नीतिहीन" },
+  { id:71, phrase:"Animal that can live both on land and in water", word:"Amphibians", pos:"N.", hindi:"उभयचर जन्तु (वह जानवर जो जल और स्थल दोनों में रह सकता है)" },
+  { id:72, phrase:"A person who has had one or more limbs removed", word:"Amputee", pos:"N.", hindi:"अपंग, छिन्नांग" },
+  { id:73, phrase:"Comparison between things that have similar features", word:"Analogy", pos:"N.", hindi:"समानता" },
+  { id:74, phrase:"Detailed examination of something complex", word:"Analysis", pos:"N.", hindi:"विश्लेषण" },
+  { id:75, phrase:"A person who believes that laws and governments are not necessary // A person who believes in or tries to bring about a state of lawlessness", word:"Anarchist", pos:"N.", hindi:"अराजकतावादी" },
+  { id:76, phrase:"A situation in a country, an organization, etc. in which there is no government, order / control", word:"Anarchy", pos:"N.", hindi:"अराजकता" },
+  { id:77, phrase:"The branch of science concerned with the bodily structure of humans, animals, and other living organisms", word:"Anatomy", pos:"N.", hindi:"शरीर रचना विज्ञान" },
+  { id:78, phrase:"A person who presents a radio / television programme", word:"Anchor", pos:"N.", hindi:"समाचार उद्घोषक" },
+  { id:79, phrase:"Belonging to long past", word:"Ancient", pos:"Adj.", hindi:"प्राचीन" },
+  { id:80, phrase:"A short, interesting or amusing story about a real person or an event", word:"Anecdote", pos:"N.", hindi:"लघुकथा" },
+  { id:81, phrase:"A medical specialist who administers drugs for relieving pain during surgery", word:"Anesthetist", pos:"N.", hindi:"बेहोशी लाने वाला" },
+  { id:82, phrase:"Like a weak old woman", word:"Anile", pos:"N.", hindi:"कमज़ोर वृद्ध महिला के समान" },
+  { id:83, phrase:"A strong dislike / hostility", word:"Animosity", pos:"N.", hindi:"घृणा" },
+  { id:84, phrase:"To destroy completely", word:"Annihilate", pos:"V.", hindi:"विनाश करना" },
+  { id:85, phrase:"The date on which an event happened in some previous year", word:"Anniversary", pos:"N.", hindi:"सालगिरह" },
+  // PAGE 5 (86-108)
+  { id:86, phrase:"A fixed sum paid annually", word:"Annuity", pos:"N.", hindi:"वार्षिक भत्ता" },
+  { id:87, phrase:"Whose names are not known // An unknown author", word:"Anonymous", pos:"Adj.", hindi:"बेनाम / गुमनाम" },
+  { id:88, phrase:"Obsessive desire to lose weight by refusing to eat", word:"Anorexia", pos:"N.", hindi:"वजन कम करने के लिए भोजन त्याग की तीव्र इच्छा" },
+  { id:89, phrase:"A collection of poems, stories, etc. that have been written by different people and published together in a book // a collection of poems", word:"Anthology", pos:"N.", hindi:"साहित्यिक संग्रह" },
+  { id:90, phrase:"The study of human race, especially of its origin, development, customs and beliefs", word:"Anthropology", pos:"N.", hindi:"मानव विज्ञान" },
+  { id:91, phrase:"Look forward to", word:"Anticipate", pos:"V.", hindi:"आशा रखना" },
+  { id:92, phrase:"A medicine to nullify the effect of poison", word:"Antidote", pos:"N.", hindi:"विष नाशक" },
+  { id:93, phrase:"Strong dislike between two persons // A deep-seated feeling of aversion", word:"Antipathy", pos:"N.", hindi:"घृणा, चिढ़" },
+  { id:94, phrase:"One who studies antique things", word:"Antiquarian", pos:"N.", hindi:"पुरातात्त्विक" },
+  { id:95, phrase:"The exact opposite", word:"Antithesis", pos:"N.", hindi:"विपरीत / प्रतिवाद" },
+  { id:96, phrase:"Words which are opposite in meaning", word:"Antonym", pos:"N.", hindi:"विलोम शब्द" },
+  { id:97, phrase:"A policy that segregates people on the basis of race // Policy of racial discrimination", word:"Apartheid", pos:"N.", hindi:"रंगभेद" },
+  { id:98, phrase:"A set of rooms forming one residence in a building", word:"Apartment", pos:"N.", hindi:"किसी इमारत में कमरों का समूह (फ्लैट)" },
+  { id:99, phrase:"Showing or feeling no interest, enthusiasm, or concern", word:"Apathetic", pos:"Adj.", hindi:"उदासीन / भावहीन" },
+  { id:100, phrase:"The feeling of not being interested in or enthusiastic", word:"Apathy", pos:"N.", hindi:"उदासीनता" },
+  { id:101, phrase:"Loss of speech due to medical problem", word:"Aphasia", pos:"N.", hindi:"मस्तिष्क क्षति के कारण समझने या अभिव्यक्त करने की क्षमता का न होना" },
+  { id:102, phrase:"A place where bees are kept", word:"Apiary", pos:"N.", hindi:"मधुमक्खियों के पालने का स्थान" },
+  { id:103, phrase:"To express regret for something that one has done wrong", word:"Apologize", pos:"V.", hindi:"क्षमा माँगना" },
+  { id:104, phrase:"The state of having rejected your religious beliefs or your political party or a cause", word:"Apostasy", pos:"N.", hindi:"स्वधर्मत्याग" },
+  { id:105, phrase:"A pioneer of a reform movement", word:"Apostle", pos:"N.", hindi:"धर्म प्रचारक" },
+  { id:106, phrase:"Causing shock or dismay", word:"Appalling", pos:"Adj.", hindi:"भयावह" },
+  { id:107, phrase:"Be appropriate or applicable", word:"Appertain", pos:"V.", hindi:"सम्बन्ध रखना" },
+  { id:108, phrase:"A person who formally requests something, especially a job", word:"Applicant", pos:"N.", hindi:"आवेदक" },
+  // PAGE 6 (109-133)
+  { id:109, phrase:"Estimation of a thing's worth", word:"Appraisal", pos:"N.", hindi:"मूल्यांकन" },
+  { id:110, phrase:"To rise in value", word:"Appreciate", pos:"V.", hindi:"मूल्य बढ़ाना" },
+  { id:111, phrase:"A person who works for an expert to learn a trade", word:"Apprentice", pos:"N.", hindi:"शिक्षार्थी" },
+  { id:112, phrase:"Being afraid of water or being near water", word:"Aquaphobia", pos:"N.", hindi:"जल का भय" },
+  { id:113, phrase:"A glass tank where fish and water plants are kept", word:"Aquarium", pos:"N.", hindi:"मछलीघर" },
+  { id:114, phrase:"Animals and plants growing or living in, or near water", word:"Aquatic", pos:"Adj.", hindi:"जलीय" },
+  { id:115, phrase:"Suitable for growing crops", word:"Arable", pos:"Adj.", hindi:"कृषि योग्य" },
+  { id:116, phrase:"Based on chance rather than on reason or a plan", word:"Arbitrary", pos:"Adj.", hindi:"मनमाना" },
+  { id:117, phrase:"A person who is chosen to settle a disagreement // a person appointed by two parties to resolve a dispute", word:"Arbitrator", pos:"N.", hindi:"पंच / माध्यस्थ" },
+  { id:118, phrase:"One who studies human antiquities", word:"Archaeologist", pos:"N.", hindi:"पुरातत्व विज्ञानी" },
+  { id:119, phrase:"The study of human history and prehistory through the excavation of sites", word:"Archaeology", pos:"N.", hindi:"पुरातत्व" },
+  { id:120, phrase:"No longer in use", word:"Archaic", pos:"Adj.", hindi:"प्राचीन" },
+  { id:121, phrase:"A large body of water with many islands", word:"Archipelago", pos:"N.", hindi:"द्वीपसमूह" },
+  { id:122, phrase:"The place where public, government or historical records are kept", word:"Archive", pos:"N.", hindi:"अभिलेखागार" },
+  { id:123, phrase:"Zeal; burning enthusiasm; passion", word:"Ardour", pos:"N.", hindi:"तत्परता" },
+  { id:124, phrase:"A place where fights take place // A place or scene of activity, debate, or conflict", word:"Arena", pos:"N.", hindi:"अखाड़ा" },
+  { id:125, phrase:"A government by the nobles / government by person of highest social order", word:"Aristocracy", pos:"N.", hindi:"श्रेष्ठ जनों के द्वारा राज्य शासन" },
+  { id:126, phrase:"A military structure where arms and ammunition and other military equipment are stored", word:"Arsenal", pos:"N.", hindi:"शस्त्रागार" },
+  { id:127, phrase:"Deliberately and maliciously set something (buildings usually) on fire", word:"Arson", pos:"N.", hindi:"आग लगाना" },
+  { id:128, phrase:"A criminal who illegally sets fire to property", word:"Arsonist", pos:"N.", hindi:"आगजनी करने वाला" },
+  { id:129, phrase:"Fear of fire", word:"Arsonphobia", pos:"N.", hindi:"आग से डर" },
+  { id:130, phrase:"Good at expressing ideas / feelings clearly in words // Having or showing the ability to speak fluently and coherently", word:"Articulate", pos:"Adj.", hindi:"सुस्पष्ट" },
+  { id:131, phrase:"One who practice one of the fine arts", word:"Artist", pos:"N.", hindi:"कलाकार" },
+  { id:132, phrase:"One who denies oneself ordinary bodily pleasures", word:"Ascetic", pos:"N.", hindi:"तपस्वी" },
+  { id:133, phrase:"Regard something as being due to a cause", word:"Ascribe", pos:"V.", hindi:"श्रेय देना / उत्तरदायी ठहराना" },
+  // PAGE 8 (134-158)
+  { id:134, phrase:"Nations that do not trust each other / look upon each other", word:"Askance", pos:"Adj.", hindi:"शक या अविश्वास के साथ देखना" },
+  { id:135, phrase:"A person who physically attacks another", word:"Assailant", pos:"N.", hindi:"आक्रमणकारी" },
+  { id:136, phrase:"To agree to a request / an idea / a suggestion", word:"Assent", pos:"V.", hindi:"स्वीकृति" },
+  { id:137, phrase:"The quality of being politely firm and demanding", word:"Assertive", pos:"Adj.", hindi:"दबंग, हठ धर्मी" },
+  { id:138, phrase:"One who tells future from the stars", word:"Astrologer", pos:"N.", hindi:"ज्योतिषी" },
+  { id:139, phrase:"A person who is trained to travel in space", word:"Astronaut", pos:"N.", hindi:"अन्तरिक्ष यात्री" },
+  { id:140, phrase:"The scientific study of celestial bodies like sun, moon, stars, planets, etc.", word:"Astronomy", pos:"N.", hindi:"खगोल शास्त्र" },
+  { id:141, phrase:"Place that provides refuge // a hospital where people who were mentally ill could be cared for, often for a long time", word:"Asylum", pos:"N.", hindi:"शरणस्थल, अस्पताल" },
+  { id:142, phrase:"One who doesn't believe in the existence of God", word:"Atheist", pos:"N.", hindi:"नास्तिक" },
+  { id:143, phrase:"An action of making amends for a wrong or injury", word:"Atonement", pos:"N.", hindi:"प्रायश्चित" },
+  { id:144, phrase:"That can be heard clearly", word:"Audible", pos:"Adj.", hindi:"सुनाई देने योग्य" },
+  { id:145, phrase:"An official inspection of a company's, or individual's, accounts", word:"Audit", pos:"N.", hindi:"लेखा परीक्षा / हिसाब किताब की जांच" },
+  { id:146, phrase:"One who makes an official examination of accounts/financial records", word:"Auditor", pos:"N.", hindi:"हिसाब किताब की जांच करने वाला" },
+  { id:147, phrase:"A building where an audience sits", word:"Auditorium", pos:"N.", hindi:"सभागार" },
+  { id:148, phrase:"Made or done in the traditional or original way // Something that is genuine", word:"Authentic", pos:"Adj.", hindi:"प्रामाणिक" },
+  { id:149, phrase:"The life history of a person written by himself", word:"Autobiography", pos:"N.", hindi:"आत्मकथा" },
+  { id:150, phrase:"A system of government of a country in which one person has complete power", word:"Autocracy", pos:"N.", hindi:"तानाशाही" },
+  { id:151, phrase:"A ruler who has complete power", word:"Autocrat", pos:"N.", hindi:"तानाशाह" },
+  { id:152, phrase:"A self-governing country or region", word:"Autonomy", pos:"N.", hindi:"स्वशासन" },
+  { id:153, phrase:"An official examination of a dead body by a doctor in order to discover the cause of death", word:"Autopsy", pos:"N.", hindi:"शव परीक्षण" },
+  { id:154, phrase:"A mass of snow, ice and rocks falling rapidly down a mountainside", word:"Avalanche", pos:"N.", hindi:"पहाड़ से तेजी से गिरता हुआ बर्फ का ढेर" },
+  { id:155, phrase:"The group, especially in the arts, regarded as being the most experimental", word:"Avant-Garde", pos:"Adj.", hindi:"अपने क्षेत्र में अग्रणी" },
+  { id:156, phrase:"Insatiable desire for wealth", word:"Avarice", pos:"N.", hindi:"लोभ" },
+  { id:157, phrase:"Having an extreme desire for wealth", word:"Avaricious", pos:"Adj.", hindi:"लालची" },
+  { id:158, phrase:"A place where birds are kept", word:"Aviary", pos:"N.", hindi:"पक्षीशाला / चिड़ियाघर" },
+  // PAGE 9 (159-185)
+  { id:159, phrase:"Killing of birds", word:"Avicide", pos:"N.", hindi:"पक्षियों को मारना" },
+  { id:160, phrase:"Keen interest or enthusiasm", word:"Avidity", pos:"N.", hindi:"उत्सुकता" },
+  { id:161, phrase:"To keep away from", word:"Avoid", pos:"V.", hindi:"दूर रहना" },
+  { id:162, phrase:"A rule / principle that most people believe to be true", word:"Axiom", pos:"N.", hindi:"सिद्धांत" },
+  { id:163, phrase:"A man who remains unmarried", word:"Bachelor", pos:"N.", hindi:"अविवाहित" },
+  { id:164, phrase:"A place where bread and cakes are made", word:"Bakery", pos:"N.", hindi:"ऐसी जगह जहाँ रोटी और केक बनाया जाता है" },
+  { id:165, phrase:"A man having no hair on the scalp", word:"Bald", pos:"Adj.", hindi:"गंजा" },
+  { id:166, phrase:"Senseless talk or writing", word:"Balderdash", pos:"N.", hindi:"बकवास" },
+  { id:167, phrase:"A large bundle bound for storage or transport", word:"Bale", pos:"N.", hindi:"गट्ठा" },
+  { id:168, phrase:"Poem in short stanzas narrating a popular story", word:"Ballad", pos:"N.", hindi:"गाथागीत" },
+  { id:169, phrase:"Using (an idea, term, or name) frequently in casual talk", word:"Bandying", pos:"V.", hindi:"सविस्तार वर्णन करना" },
+  { id:170, phrase:"One who is unable to pay his debts", word:"Bankrupt", pos:"N.", hindi:"दिवालिया" },
+  { id:171, phrase:"An instrument used for measuring atmospheric pressure", word:"Barometer", pos:"N.", hindi:"वायु-दाब-मापक" },
+  { id:172, phrase:"Place given to soldiers to live in", word:"Barracks", pos:"N.", hindi:"सैनिकों के लिए बने घर" },
+  { id:173, phrase:"A wooden drum in which beer or oil is stored", word:"Barrel", pos:"N.", hindi:"पीपा" },
+  { id:174, phrase:"Revel in and make the most of something pleasing", word:"Bask", pos:"V.", hindi:"आनंद लेना" },
+  { id:175, phrase:"A group of guns or missile launchers operated together at one place", word:"Battery", pos:"N.", hindi:"तोपों का समूह जो एक साथ चलाये जाते हैं" },
+  { id:176, phrase:"A person who is fond of fighting", word:"Bellicose", pos:"Adj.", hindi:"लड़ाकू" },
+  { id:177, phrase:"The sound made by a crocodile", word:"Bellow", pos:"V.", hindi:"मगरमच्छ की आवाज़" },
+  { id:178, phrase:"One who helps people by giving them money or other aid", word:"Benefactor", pos:"N.", hindi:"धन आदि से सहायता करने वाला" },
+  { id:179, phrase:"A person who gains as a result of something", word:"Beneficiary", pos:"N.", hindi:"लाभार्थी" },
+  { id:180, phrase:"Deprived of or lacking of something", word:"Bereft", pos:"Adj.", hindi:"अभाव से दुःखी" },
+  { id:181, phrase:"Any soft drink except water", word:"Beverage", pos:"N.", hindi:"पेय पदार्थ" },
+  { id:182, phrase:"A group of girls / boys / birds etc", word:"Bevy", pos:"N.", hindi:"झुंड" },
+  { id:183, phrase:"A list of the books referred to in a scholarly work", word:"Bibliography", pos:"N.", hindi:"संदर्भ-ग्रंथसूची" },
+  { id:184, phrase:"Preoccupation with the acquisition and possession of books", word:"Bibliomania", pos:"N.", hindi:"किताबों के लिए पागलपन" },
+  { id:185, phrase:"One who is a great lover of books", word:"Bibliophile", pos:"N.", hindi:"पुस्तक प्रेमी" },
+  // PAGE 10 (186-208)
+  { id:186, phrase:"300th anniversary", word:"Bicentennial", pos:"N.", hindi:"दो सौ साल का" },
+  { id:187, phrase:"Happening every second year", word:"Biennial", pos:"N.", hindi:"द्विवार्षिक" },
+  { id:188, phrase:"A person who is intolerant towards those holding different opinions", word:"Bigot", pos:"N.", hindi:"कट्टर व्यक्ति" },
+  { id:189, phrase:"A person who can speak only two languages", word:"Bilingual", pos:"Adj.", hindi:"द्विभाषिक" },
+  { id:190, phrase:"Twice a month", word:"Bimonthly", pos:"Adj.", hindi:"प्रति दो महीने में" },
+  { id:191, phrase:"Capable of being decomposed by biological agents, especially bacteria", word:"Biodegradable", pos:"Adj.", hindi:"प्राकृतिक तरीके से सड़नशील" },
+  { id:192, phrase:"The story of a person's life written by somebody else", word:"Biography", pos:"N.", hindi:"जीवनी" },
+  { id:193, phrase:"Study of living organisms", word:"Biology", pos:"N.", hindi:"जीव विज्ञान" },
+  { id:194, phrase:"The removal of tissue from the body of somebody who is ill and its examination in order to find out more about the disease", word:"Biopsy", pos:"N.", hindi:"बायोप्सी" },
+  { id:195, phrase:"Very strange or unusual", word:"Bizarre", pos:"Adj.", hindi:"विचित्र" },
+  { id:196, phrase:"Words uttered impiously about God // The act of speaking irreverently about sacred things", word:"Blasphemy", pos:"N.", hindi:"ईश्वर की निंदा" },
+  { id:197, phrase:"The sound made by sheep", word:"Bleat", pos:"N.", hindi:"मिमियाना / भेड़ बकरी या बछड़े की" },
+  { id:198, phrase:"A person of South African Dutch descent", word:"Boer", pos:"N.", hindi:"दक्षिण अफ्रीकी डच मूल का व्यक्ति" },
+  { id:199, phrase:"One who does not follow the usual rules of social life // An unconventional style of living", word:"Bohemian", pos:"Adj.", hindi:"उच्च या उच्च वर्गीय रूढ़िमुक्त" },
+  { id:200, phrase:"Subject (someone) to a continuous flow of questions, criticisms or information", word:"Bombard", pos:"V.", hindi:"बौछार करना" },
+  { id:201, phrase:"Using high-sounding words but with little meaning", word:"Bombastic", pos:"Adj.", hindi:"बड़े बड़े शब्दों वाला" },
+  { id:202, phrase:"Dwarf varieties of trees and shrubs grown in pots", word:"Bonsai", pos:"N.", hindi:"उथले बर्तन में उगी पौधों की किस्म" },
+  { id:203, phrase:"A sum of money added to a person's wages as a reward for good performance", word:"Bonus", pos:"N.", hindi:"अधिलाभ / पारितोषिक" },
+  { id:204, phrase:"An avid book reader // One who reads a lot", word:"Bookworm", pos:"N.", hindi:"किताबी कीड़ा" },
+  { id:205, phrase:"A hunting weapon which comes back, used by Australian Aborigines", word:"Boomerang", pos:"N.", hindi:"वालों के पास लौट आने वाला हथियार" },
+  { id:206, phrase:"To take something on loan with the intention of returning it", word:"Borrow", pos:"V.", hindi:"उधार लेना" },
+  { id:207, phrase:"One who is well-versed in the knowledge of plants", word:"Botanist", pos:"N.", hindi:"वनस्पति-विज्ञानी" },
+  { id:208, phrase:"The scientific study of plants and their structure", word:"Botany", pos:"N.", hindi:"वनस्पति विज्ञान" },
+  // PAGE 11 (209-233)
+  { id:209, phrase:"A narrow or busy section of road where the traffic often gets slower and stops", word:"Bottleneck", pos:"N.", hindi:"रास्ते का संकीर्ण भाग" },
+  { id:210, phrase:"A broad road bordered with trees", word:"Boulevard", pos:"N.", hindi:"मुख्य मार्ग" },
+  { id:211, phrase:"An arrangement of flowers that is usually given as a present", word:"Bouquet", pos:"N.", hindi:"गुलदस्ता" },
+  { id:212, phrase:"Belonging to middle class", word:"Bourgeois", pos:"N.", hindi:"मध्य वर्ग" },
+  { id:213, phrase:"A shop that sells women's clothes and jewellery", word:"Boutique", pos:"N.", hindi:"महिलाओं का वस्त्रालय" },
+  { id:214, phrase:"Affecting or relating to cows // Pertaining to cattle", word:"Bovine", pos:"Adj.", hindi:"गाय से संबंधित" },
+  { id:215, phrase:"A shady place under trees", word:"Bower", pos:"N.", hindi:"पेड़ों के नीचे का छायादार स्थान" },
+  { id:216, phrase:"An act of breaking or failing to observe a law", word:"Breach", pos:"V.", hindi:"नियम तोड़ना" },
+  { id:217, phrase:"A factory where beer is made", word:"Brewery", pos:"N.", hindi:"शराब की भट्ठी" },
+  { id:218, phrase:"Leather straps put around a horse's head to control it", word:"Bridle", pos:"N.", hindi:"लगाम" },
+  { id:219, phrase:"Member of a band of robbers", word:"Brigand", pos:"N.", hindi:"डाकू" },
+  { id:220, phrase:"Hard but easily broken // liable to break easily", word:"Brittle", pos:"Adj.", hindi:"भंगुर / आसानी से टूटने योग्य" },
+  { id:221, phrase:"The young of an animal cared for at one time // A family of young birds", word:"Brood", pos:"N.", hindi:"किसी जीव का बच्चा" },
+  { id:222, phrase:"A meal that is usually taken late in the morning that combines a late breakfast and an early lunch", word:"Brunch", pos:"N.", hindi:"नाश्ते और खाने को साथ खाना" },
+  { id:223, phrase:"A woman with dark brown hair", word:"Brunette", pos:"N.", hindi:"गहरे भूरे बाल वाली स्त्री" },
+  { id:224, phrase:"An itemized summary of estimated expenses for a given period along with proposals for financing them", word:"Budgeting", pos:"N.", hindi:"बजट" },
+  { id:225, phrase:"Gold and silver before using for manufacturing ornaments", word:"Bullion", pos:"N.", hindi:"सोने चांदी की ईंट" },
+  { id:226, phrase:"A collection of sticks", word:"Bundle", pos:"N.", hindi:"गट्ठा" },
+  { id:227, phrase:"A large single detached house with single or double story", word:"Bungalow", pos:"N.", hindi:"बंगला / कोठी" },
+  { id:228, phrase:"Carry out a task clumsily or incompetently", word:"Bungle", pos:"V.", hindi:"गड़बड़ करना" },
+  { id:229, phrase:"A government run by officials in a state", word:"Bureaucracy", pos:"N.", hindi:"नौकरशाही" },
+  { id:230, phrase:"A person who enters a building illegally in order to steal", word:"Burglar", pos:"N.", hindi:"सेंधमार" },
+  { id:231, phrase:"Hole excavated by an animal as dwelling", word:"Burrow", pos:"N.", hindi:"बिल" },
+  { id:232, phrase:"The sound made by bees", word:"Buzz", pos:"V.", hindi:"भनभनाहट" },
+  { id:233, phrase:"Place where cows are sheltered", word:"Byre", pos:"N.", hindi:"गोशाला" },
+  // PAGE 12 (234-258)
+  { id:234, phrase:"A group of things that have been hidden in some place", word:"Cache", pos:"N.", hindi:"छुपी हुई वस्तुएं" },
+  { id:235, phrase:"One who is bad in spellings", word:"Cacographer", pos:"N.", hindi:"बुरा लिखने वाला" },
+  { id:236, phrase:"Harsh or discordant sound // Loud confusing disagreeable sounds // An incongruous or chaotic mixture", word:"Cacophony", pos:"N.", hindi:"कर्कश / कोलाहल" },
+  { id:237, phrase:"The young one of a cow", word:"Calf", pos:"N.", hindi:"बछड़ा" },
+  { id:238, phrase:"A person who is skilled at producing beautiful handwriting", word:"Calligrapher", pos:"N.", hindi:"सुलेखक" },
+  { id:239, phrase:"The art of beautiful handwriting", word:"Calligraphy", pos:"N.", hindi:"सुलेख" },
+  { id:240, phrase:"A man devoid of kind feeling and sympathy", word:"Callous", pos:"Adj.", hindi:"कठोर हृदय" },
+  { id:241, phrase:"That which makes it difficult to recognize the presence or real nature of something", word:"Camouflage", pos:"N.", hindi:"छलावरण" },
+  { id:242, phrase:"A person who eats human flesh", word:"Cannibal", pos:"N.", hindi:"नरभक्षक" },
+  { id:243, phrase:"Love for dogs", word:"Canophilia", pos:"N.", hindi:"कुत्ते से प्यार" },
+  { id:244, phrase:"House or shelter of a gipsy // A group of people, especially traders or pilgrims, travelling together across a desert", word:"Caravan", pos:"N.", hindi:"काफिला" },
+  { id:245, phrase:"The dead body of an animal", word:"Carcass", pos:"N.", hindi:"पशु शव" },
+  { id:246, phrase:"The most important // The dead body of an animal", word:"Cardinal", pos:"N.", hindi:"मुख्य / प्रधान" },
+  { id:247, phrase:"A doctor who specializes in the study or treatment of heart diseases", word:"Cardiologist", pos:"N.", hindi:"हृदय रोग विशेषज्ञ" },
+  { id:248, phrase:"The study of the heart and its action and disease", word:"Cardiology", pos:"N.", hindi:"हृदय विज्ञान" },
+  { id:249, phrase:"A picture of a person or a thing drawn in such a highly exaggerated manner as to cause laughter", word:"Caricature", pos:"N.", hindi:"हास्य-चित्र" },
+  { id:250, phrase:"Animals that eat meat", word:"Carnivorous", pos:"Adj.", hindi:"मांसाहारी" },
+  { id:251, phrase:"Song which is sung in a church by a group of singers", word:"Carol", pos:"N.", hindi:"इसाईयों का भजन" },
+  { id:252, phrase:"A person who draws or makes maps", word:"Cartographer", pos:"N.", hindi:"मानचित्रकार" },
+  { id:253, phrase:"The art or process of drawing or making maps", word:"Cartography", pos:"N.", hindi:"मानचित्रकारी" },
+  { id:254, phrase:"An amusing drawing about politics / events in the news", word:"Cartoon", pos:"N.", hindi:"व्यंगचित्र" },
+  { id:255, phrase:"A place where gambling games are played", word:"Casino", pos:"N.", hindi:"जुआखाना" },
+  { id:256, phrase:"A large, deep pot used both in the oven and as a serving vessel", word:"Casserole", pos:"N.", hindi:"धातु या मिट्टी का बर्तन" },
+  { id:257, phrase:"A list or collection of books or informative graphics", word:"Catalogue", pos:"N.", hindi:"सूचीपत्र" },
+  { id:258, phrase:"An event causing great and sudden damage or suffering", word:"Catastrophe", pos:"N.", hindi:"तबाही" },
+  // PAGE 13 (259-285)
+  { id:259, phrase:"Causing great damage or suffering", word:"Catastrophic", pos:"Adj.", hindi:"विनाशकारी" },
+  { id:260, phrase:"A large, deep, metal pot used for cooking over open fire", word:"Cauldron", pos:"N.", hindi:"हंडा, कड़ाही" },
+  { id:261, phrase:"Soldiers who fight on horseback", word:"Cavalry", pos:"N.", hindi:"घुड़सवार सेना" },
+  { id:262, phrase:"The sound of a crow", word:"Caw", pos:"N.", hindi:"कौवे की कांव-कांव" },
+  { id:263, phrase:"A time when enemies agree to stop fighting", word:"Ceasefire", pos:"N.", hindi:"युद्ध विराम" },
+  { id:264, phrase:"The state of being unmarried by choice", word:"Celibacy", pos:"N.", hindi:"ब्रह्मचर्य" },
+  { id:265, phrase:"Underground place for storing wine or other provisions", word:"Cellar", pos:"N.", hindi:"तहखाना" },
+  { id:266, phrase:"A large burial ground", word:"Cemetery", pos:"N.", hindi:"कब्रिस्तान" },
+  { id:267, phrase:"A person who is 100 years old or more", word:"Centenarian", pos:"N.", hindi:"सौ वर्ष का" },
+  { id:268, phrase:"The 100th anniversary of an event", word:"Centennial", pos:"N.", hindi:"सौ साल का" },
+  { id:269, phrase:"Anything tending to move away from centre", word:"Centrifugal", pos:"Adj.", hindi:"अपकेंद्री" },
+  { id:270, phrase:"Something that is related to the brain or the intellect", word:"Cerebral", pos:"Adj.", hindi:"दिमागी" },
+  { id:271, phrase:"Art of designing or writing on wax", word:"Cerography", pos:"N.", hindi:"मोम पर नक्काशी का काम करना" },
+  { id:272, phrase:"Rub a part of the body to restore warmth or sensation", word:"Chafe", pos:"V.", hindi:"रगड़कर गरमाना" },
+  { id:273, phrase:"Vexation for humiliation or disappointment", word:"Chagrin", pos:"N.", hindi:"विफलता, निराशा की वजह से शर्मिंदगी महसूस होना" },
+  { id:274, phrase:"A child who is believed to have been secretly left in exchange for another", word:"Changeling", pos:"N.", hindi:"बदला हुआ बच्चा" },
+  { id:275, phrase:"A small building / room used for Christian worship in a school, prison, large private house, etc.", word:"Chapel", pos:"N.", hindi:"छोटा गिरजा घर" },
+  { id:276, phrase:"Compelling attractiveness or charm that can inspire or influence others", word:"Charisma", pos:"N.", hindi:"आकर्षण" },
+  { id:277, phrase:"Exercising a compelling charm which inspires devotion in others", word:"Charismatic", pos:"Adj.", hindi:"आकर्षक" },
+  { id:278, phrase:"A person falsely claiming to have a special knowledge or skill", word:"Charlatan", pos:"N.", hindi:"ढोंगी" },
+  { id:279, phrase:"Run after in order to catch or catch up with", word:"Chase", pos:"V.", hindi:"पीछा करना" },
+  { id:280, phrase:"A deep fissure in the earth's surface", word:"Chasm", pos:"N.", hindi:"गहरी खाई" },
+  { id:281, phrase:"The base frame of car or other wheel vehicle", word:"Chassis", pos:"N.", hindi:"ढाँचा" },
+  { id:282, phrase:"A person employed to drive a private or hired car", word:"Chauffeur", pos:"N.", hindi:"मोटर-चालक" },
+  { id:283, phrase:"Palm reading", word:"Chiromancy", pos:"N.", hindi:"हस्तरेखा विद्या" },
+  { id:284, phrase:"A group of singers in a church", word:"Choir", pos:"N.", hindi:"गायक-मंडली" },
+  { id:285, phrase:"A routine task, especially a household one", word:"Chore", pos:"N.", hindi:"दैनिक काम" },
+  // PAGE 14 (286-310)
+  { id:286, phrase:"One who plans the steps and moves in a dance", word:"Choreographer", pos:"N.", hindi:"नृत्य-निर्देशक" },
+  { id:287, phrase:"A disease persisting for a long time or recurring again and again", word:"Chronic", pos:"Adj.", hindi:"दीर्घ / स्थायी" },
+  { id:288, phrase:"A factual written account of important or historical events in the order of their occurrence", word:"Chronicle", pos:"N.", hindi:"कालक्रम से अभिलेखन" },
+  { id:289, phrase:"An arrangement of events or dates in the order of their occurrence", word:"Chronology", pos:"N.", hindi:"कालक्रम" },
+  { id:290, phrase:"An instrument for measuring time accurately in spite of motion or variations in temperature, humidity, and air pressure", word:"Chronometer", pos:"N.", hindi:"बिलकुल ठीक समय बतानेवाली घड़ी" },
+  { id:291, phrase:"Rude in a mean-spirited and surly way", word:"Churlish", pos:"Adj.", hindi:"अभद्र" },
+  { id:292, phrase:"Extreme self-confidence or audacity", word:"Chutzpah", pos:"N.", hindi:"दुस्साहस" },
+  { id:293, phrase:"The use of many words where only a few are necessary", word:"Circumlocution", pos:"N.", hindi:"शब्द-बाहुल्य" },
+  { id:294, phrase:"Clues available at a scene", word:"Circumstantial", pos:"Adj.", hindi:"पारिस्थितिक" },
+  { id:295, phrase:"A fortress typically one on high ground above a city", word:"Citadel", pos:"N.", hindi:"किला / गढ़" },
+  { id:296, phrase:"Climb or move with difficulty or a lot of effort, typically using one's hands and feet", word:"Clamber", pos:"V.", hindi:"हाथ पैर के बल कठिनाई से चढ़ना" },
+  { id:297, phrase:"Making a loud and confused noise", word:"Clamorous", pos:"Adj.", hindi:"कोलाहलपूर्ण" },
+  { id:298, phrase:"A loud appeal or demand", word:"Clamour", pos:"N.", hindi:"कोलाहल / शोर" },
+  { id:299, phrase:"An extreme fear of being in a small confined place", word:"Claustrophobia", pos:"N.", hindi:"छोटे जगह में होने का अत्यधिक डर" },
+  { id:300, phrase:"All the customers of a business", word:"Clientele", pos:"N.", hindi:"ग्राहक गण" },
+  { id:301, phrase:"A room in a public building where outdoor clothes or luggage may be left", word:"Cloakroom", pos:"N.", hindi:"सामान कक्ष" },
+  { id:302, phrase:"The sound made by a hen", word:"Cluck", pos:"V.", hindi:"मुर्गी की आवाज़" },
+  { id:303, phrase:"Land beside a sea", word:"Coast", pos:"N.", hindi:"समुद्र तट" },
+  { id:304, phrase:"A spider's home", word:"Cobweb", pos:"N.", hindi:"मकड़ी का जाला" },
+  { id:305, phrase:"A small compartment in an aircraft for the pilot", word:"Cockpit", pos:"N.", hindi:"वायु-यान में चालक-कक्ष" },
+  { id:306, phrase:"A drink usually made from a mixture of one or more alcoholic drinks", word:"Cocktail", pos:"N.", hindi:"मिश्रित शराब" },
+  { id:307, phrase:"An instruction that is added later to a will, usually to change a part of it", word:"Codicil", pos:"N.", hindi:"वसीयतनामे के बाद का परिवर्तन पत्र" },
+  { id:308, phrase:"Use of force or threats to get someone to agree to something", word:"Coercion", pos:"N.", hindi:"जोर जबरदस्ती" },
+  { id:309, phrase:"A strongbox or small chest for holding valuables", word:"Coffer", pos:"N.", hindi:"तिजोरी" },
+  { id:310, phrase:"A collection of slaves", word:"Coffle", pos:"N.", hindi:"गुलामों का काफिला" },
+  // PAGE 15 (311-337)
+  { id:311, phrase:"A remarkable concurrence of events or circumstances without apparent causal connection", word:"Coincidence", pos:"N.", hindi:"संयोग" },
+  { id:312, phrase:"A person that one work with at the same place, in a profession or a business", word:"Colleague", pos:"N.", hindi:"सहकर्मी" },
+  { id:313, phrase:"Mutual discourse", word:"Colloquy", pos:"N.", hindi:"वार्तालाप" },
+  { id:314, phrase:"A gigantic statue", word:"Colossus", pos:"N.", hindi:"विशाल मूर्ति" },
+  { id:315, phrase:"To keep a great person or event in people's memory", word:"Commemorate", pos:"V.", hindi:"स्मरण करना" },
+  { id:316, phrase:"Money given to agent on sales", word:"Commission", pos:"N.", hindi:"दलाली" },
+  { id:317, phrase:"To have a strong feeling of sympathy with a desire to help", word:"Compassion", pos:"N.", hindi:"दया / अनुकम्पा" },
+  { id:318, phrase:"People who belong to the same country", word:"Compatriots", pos:"N.", hindi:"स्वदेशवासी" },
+  { id:319, phrase:"A person who introduces the performers or contestants in a variety show", word:"Compere", pos:"N.", hindi:"कार्यक्रम-उद्घोषक" },
+  { id:320, phrase:"Satisfied, with no desire to change or improve", word:"Complacent", pos:"Adj.", hindi:"आत्मसंतुष्ट" },
+  { id:321, phrase:"To make perfect or complete", word:"Complement", pos:"N.", hindi:"पूरक" },
+  { id:322, phrase:"A remark that expresses approval or admiration", word:"Compliment", pos:"N.", hindi:"प्रशंसा" },
+  { id:323, phrase:"One who sets type for books, newspapers, etc.", word:"Compositor", pos:"N.", hindi:"अक्षरयोजक" },
+  { id:324, phrase:"Having too much pride in yourself and what you do", word:"Conceited", pos:"Adj.", hindi:"अभिमानी" },
+  { id:325, phrase:"Capable of being imagined or grasped mentally", word:"Conceivable", pos:"Adj.", hindi:"कल्पनीय" },
+  { id:326, phrase:"Having a common centre, as circles or spheres", word:"Concentric", pos:"Adj.", hindi:"संकेन्द्री" },
+  { id:327, phrase:"Living together of a man and woman without being married to each other", word:"Concubinage", pos:"N.", hindi:"बिना विवाह के साथ रहना" },
+  { id:328, phrase:"An apartment building in which each apartment is owned separately by the people living in it, but also containing shared areas", word:"Condominium", pos:"N.", hindi:"फ्लैट की तरह का घर" },
+  { id:329, phrase:"Forgive or pardon some wrongdoing or an offence", word:"Condone", pos:"V.", hindi:"माफ करना" },
+  { id:330, phrase:"A company or person that makes or sells sweets or chocolate", word:"Confectioner", pos:"N.", hindi:"मिठाई बेचने वाला" },
+  { id:331, phrase:"To own up to something as true", word:"Confess", pos:"V.", hindi:"कबूल करना" },
+  { id:332, phrase:"An arrangement of parts or elements in a particular form or figure", word:"Configuration", pos:"N.", hindi:"एक विशेष आकृति में तत्वों की व्यवस्था" },
+  { id:333, phrase:"To officially take something away from somebody", word:"Confiscate", pos:"V.", hindi:"जब्त करना" },
+  { id:334, phrase:"Combustibles – flammable", word:"Conflagrant", pos:"Adj.", hindi:"जलता हुआ" },
+  { id:335, phrase:"Place where two or more rivers meet", word:"Confluence", pos:"N.", hindi:"संगम" },
+  { id:336, phrase:"Pertaining to an individual from birth", word:"Congenital", pos:"Adj.", hindi:"जन्मजात" },
+  { id:337, phrase:"A corporation made up of a number of different companies that operate in diversified fields", word:"Conglomerate", pos:"N.", hindi:"कंपनियों का समूह" },
+  // PAGE 16 (338-362)
+  { id:338, phrase:"An assembly of worshippers // A group of people who have come together in a religious building for worship and prayer", word:"Congregation", pos:"N.", hindi:"धार्मिक सभा" },
+  { id:339, phrase:"An opinion or conclusion formed on the basis of incomplete information", word:"Conjecture", pos:"N.", hindi:"निराधार कल्पना" },
+  { id:340, phrase:"A man who knows a lot about things like food, music and art", word:"Connoisseur", pos:"N.", hindi:"विशेषज्ञ, पारखी" },
+  { id:341, phrase:"Feeling inside you which tells you what is right and what is wrong", word:"Conscience", pos:"N.", hindi:"जमीर, अन्तरात्मा" },
+  { id:342, phrase:"One who does one's work thoroughly and seriously", word:"Conscientious", pos:"Adj.", hindi:"कर्तव्यनिष्ठ" },
+  { id:343, phrase:"A careful preservation and protection of wildlife", word:"Conservation", pos:"N.", hindi:"प्राकृतिक संरक्षण" },
+  { id:344, phrase:"Opposed to great or sudden change", word:"Conservative", pos:"Adj.", hindi:"रूढ़िवादी, अपरिवर्तनवादी" },
+  { id:345, phrase:"Comfort someone at a time of grief or disappointment", word:"Console", pos:"V.", hindi:"सांत्वना देना" },
+  { id:346, phrase:"A group of stars that forms a shape in the sky and has a name", word:"Constellation", pos:"N.", hindi:"नक्षत्र" },
+  { id:347, phrase:"State of anxiety or dismay causing mental confusion", word:"Consternation", pos:"N.", hindi:"घबराहट" },
+  { id:348, phrase:"Imposed a restriction on", word:"Constrained", pos:"Adj.", hindi:"विवश किया हुआ" },
+  { id:349, phrase:"Extremely skilled", word:"Consummate", pos:"Adj.", hindi:"उत्कृष्ट" },
+  { id:350, phrase:"Easily spread from one person to another (disease) // A disease which spreads with contact", word:"Contagious", pos:"Adj.", hindi:"संक्रामक" },
+  { id:351, phrase:"Something made impure by exposure to polluting substances", word:"Contaminated", pos:"Adj.", hindi:"दूषित" },
+  { id:352, phrase:"Belonging to the same time // A person living in the same age with another", word:"Contemporary", pos:"Adj.", hindi:"समकालीन" },
+  { id:353, phrase:"Someone who is satisfied with life in general", word:"Contented", pos:"Adj.", hindi:"संतुष्ट" },
+  { id:354, phrase:"Touching along the side or boundary", word:"Contiguous", pos:"Adj.", hindi:"निकटवर्ती" },
+  { id:355, phrase:"An event that may / may not happen", word:"Contingency", pos:"N.", hindi:"आकस्मिकता" },
+  { id:356, phrase:"Prohibited by law or treaty from being imported or exported", word:"Contraband", pos:"N.", hindi:"वर्जित सामग्री" },
+  { id:357, phrase:"A man who is recovering from illness", word:"Convalescent", pos:"N.", hindi:"बीमारी से ठीक होना" },
+  { id:358, phrase:"A place where nuns live and work", word:"Convent", pos:"N.", hindi:"मठ" },
+  { id:359, phrase:"A group of vehicles travelling together, typically one accompanied by armed troops", word:"Convoy", pos:"N.", hindi:"काफिला" },
+  { id:360, phrase:"Ceremony of crowning a king", word:"Coronation", pos:"N.", hindi:"राज तिलक करना" },
+  { id:361, phrase:"To confirm with the help of evidence", word:"Corroborate", pos:"V.", hindi:"पुष्टि करना" },
+  { id:362, phrase:"A funeral procession", word:"Cortege", pos:"N.", hindi:"शव-यात्रा" },
+  // PAGE 17 (363-389)
+  { id:363, phrase:"Science of the constitution of the whole universe", word:"Cosmography", pos:"N.", hindi:"विश्वरचना" },
+  { id:364, phrase:"A person who regards the whole world as his country // One who is a citizen not of a country but of the world", word:"Cosmopolitan", pos:"Adj.", hindi:"समस्त संसार का" },
+  { id:365, phrase:"Made in imitation so as to be passed off fraudulently as genuine", word:"Counterfeit", pos:"N.", hindi:"जाली" },
+  { id:366, phrase:"A stanza having two lines in verse", word:"Couplet", pos:"N.", hindi:"द्विपदी दोहा" },
+  { id:367, phrase:"A person who takes care of cattle", word:"Cowherd", pos:"N.", hindi:"ग्वाला" },
+  { id:368, phrase:"That can be believed or trusted", word:"Credible", pos:"Adj.", hindi:"विश्वसनीय" },
+  { id:369, phrase:"A person who readily believes others easily", word:"Credulous", pos:"Adj.", hindi:"भोला-भाला" },
+  { id:370, phrase:"A system of religious belief; a faith", word:"Creed", pos:"N.", hindi:"संप्रदाय" },
+  { id:371, phrase:"A place where a dead person's body is burnt", word:"Crematorium", pos:"N.", hindi:"शवदाहगृह" },
+  { id:372, phrase:"Turning point of danger / disease", word:"Crisis", pos:"N.", hindi:"संकट" },
+  { id:373, phrase:"A principle or standard by which anything is or can be judged", word:"Criterion", pos:"N.", hindi:"मापदंड" },
+  { id:374, phrase:"One who finds nothing good in anything", word:"Critic", pos:"N.", hindi:"आलोचक" },
+  { id:375, phrase:"A group of people", word:"Crowd", pos:"N.", hindi:"भीड़" },
+  { id:376, phrase:"Break or fall apart into small fragments in the process of deterioration", word:"Crumble", pos:"V.", hindi:"चूर चूर होना" },
+  { id:377, phrase:"A dynamic campaign for political, social or religious change", word:"Crusade", pos:"N.", hindi:"धर्मयुद्ध" },
+  { id:378, phrase:"Having or forming a hard outer layer", word:"Crusted", pos:"Adj.", hindi:"पपड़ीदार" },
+  { id:379, phrase:"A device for deciphering codes and ciphers", word:"Cryptograph", pos:"N.", hindi:"कूट-लेखन" },
+  { id:380, phrase:"The study of secret writing and coded language or words", word:"Cryptography", pos:"N.", hindi:"गुप्तलेखन" },
+  { id:381, phrase:"A style of cooking food, characteristic of a particular country or region", word:"Cuisine", pos:"N.", hindi:"भोजन" },
+  { id:382, phrase:"Guilty of the crime", word:"Culpable", pos:"Adj.", hindi:"अपराधी" },
+  { id:383, phrase:"All the arts, beliefs and social institutions etc. Characteristic of a race", word:"Culture", pos:"N.", hindi:"संस्कृति" },
+  { id:384, phrase:"A person in charge of a museum", word:"Curator", pos:"N.", hindi:"संग्रहालय अध्यक्ष" },
+  { id:385, phrase:"Signal under martial law for people to remain indoors", word:"Curfew", pos:"N.", hindi:"निषेधाज्ञा" },
+  { id:386, phrase:"A strong desire to know or learn something", word:"Curiosity", pos:"N.", hindi:"जिज्ञासा" },
+  { id:387, phrase:"The system of money used in a particular country", word:"Currency", pos:"N.", hindi:"मुद्रा" },
+  { id:388, phrase:"The expression of a wish that misfortune or doom befall a person", word:"Curse", pos:"V.", hindi:"कोसना" },
+  { id:389, phrase:"One who sneers at the aims and beliefs of his fellow men. // A person who believes that only selfishness motivates human actions", word:"Cynic", pos:"N.", hindi:"निंदक, मानवद्वेषी" },
+  // PAGE 18 (390-420)
+  { id:390, phrase:"Extreme fear of dogs", word:"Cynophobia", pos:"N.", hindi:"कुत्ते से असाधारण भय" },
+  { id:391, phrase:"Centre of attraction", word:"Cynosure", pos:"N.", hindi:"आकर्षण-बिन्दु" },
+  { id:392, phrase:"A secret or disguised way of writing", word:"Cypher", pos:"N.", hindi:"गुप्त लिखावट" },
+  { id:393, phrase:"Dealing with cells", word:"Cytology", pos:"N.", hindi:"कोशिका विज्ञान" },
+  { id:394, phrase:"A situation when no progress is possible", word:"Deadlock", pos:"N.", hindi:"गतिरोध" },
+  { id:395, phrase:"A period of ten years", word:"Decade", pos:"N.", hindi:"दशक" },
+  { id:396, phrase:"Act of injuring another's reputation by any slanderous communication", word:"Defamation", pos:"N.", hindi:"मानहानि" },
+  { id:397, phrase:"To injure one's reputation", word:"Defame", pos:"V.", hindi:"बदनाम करना" },
+  { id:398, phrase:"To protect from harm or danger", word:"Defend", pos:"V.", hindi:"बचाव करना" },
+  { id:399, phrase:"Open refusal to obey orders", word:"Defiance", pos:"N.", hindi:"अवज्ञा" },
+  { id:400, phrase:"A shortage of vitamins, minerals, etc. needed for good health", word:"Deficiency", pos:"N.", hindi:"पोषक तत्वों की कमी" },
+  { id:401, phrase:"To give one's authority to another", word:"Delegate", pos:"V.", hindi:"प्रतिनिधि" },
+  { id:402, phrase:"Slow and careful movement or thought", word:"Deliberation", pos:"N.", hindi:"सोच समझ कर" },
+  { id:403, phrase:"An omission of duty", word:"Delinquency", pos:"N.", hindi:"कर्तव्य में चूक" },
+  { id:404, phrase:"A young person tending to commit crime, particularly minor crime", word:"Delinquent", pos:"Adj.", hindi:"अपराधी" },
+  { id:405, phrase:"Become liquid, typically during decomposition", word:"Deliquesce", pos:"V.", hindi:"पिघलना / गलना" },
+  { id:406, phrase:"A disturbed state of mind caused by an illness", word:"Delirium", pos:"N.", hindi:"ज्वर में उत्पन्न मस्तिष्क विभ्रम" },
+  { id:407, phrase:"A political leader appealing to popular desires and prejudices", word:"Demagogue", pos:"N.", hindi:"जनोत्तेजक नेता" },
+  { id:408, phrase:"A system of government in which all the people of a country can vote to elect their representatives", word:"Democracy", pos:"N.", hindi:"जनतंत्र" },
+  { id:409, phrase:"The study of population and its dynamics", word:"Demography", pos:"N.", hindi:"जनसांख्यिकी" },
+  { id:410, phrase:"A lion's home", word:"Den", pos:"N.", hindi:"माँद" },
+  { id:411, phrase:"Take away or alter the natural qualities of", word:"Denature", pos:"V.", hindi:"विकृत करना" },
+  { id:412, phrase:"Criticize unfairly", word:"Denigrate", pos:"V.", hindi:"बदनाम करना" },
+  { id:413, phrase:"Portray in words", word:"Depict", pos:"V.", hindi:"शब्दों में वर्णन करना" },
+  { id:414, phrase:"Person who gives written testimony for use in a law court", word:"Deponent", pos:"N.", hindi:"गवाह" },
+  { id:415, phrase:"Morally corrupt", word:"Depraved", pos:"Adj.", hindi:"भ्रष्ट" },
+  { id:416, phrase:"To feel and express strong disapproval", word:"Deprecate", pos:"V.", hindi:"विरोध करना" },
+  { id:417, phrase:"To become less valuable over a period of time", word:"Depreciate", pos:"V.", hindi:"मूल्य कम करना" },
+  { id:418, phrase:"Unable to think clearly because of a mental illness", word:"Deranged", pos:"Adj.", hindi:"विक्षिप्त / पागल" },
+  { id:419, phrase:"A person without a home, a job or property", word:"Derelict", pos:"Adj.", hindi:"आवारा व्यक्ति" },
+  { id:420, phrase:"Failing to discharge one's duty", word:"Dereliction", pos:"N.", hindi:"कर्तव्य का त्याग" },
+  // PAGE 19 (421-447)
+  { id:421, phrase:"To laugh at something in a cruel way", word:"Deride", pos:"V.", hindi:"उपहास करना" },
+  { id:422, phrase:"A doctor who studies and treats skin diseases", word:"Dermatologist", pos:"N.", hindi:"त्वचा विशेषज्ञ" },
+  { id:423, phrase:"The scientific study of skin diseases", word:"Dermatology", pos:"N.", hindi:"त्वचाविज्ञान" },
+  { id:424, phrase:"The abandonment of one's country or cause", word:"Desertion", pos:"N.", hindi:"परित्याग" },
+  { id:425, phrase:"A person without money, food and other things necessary for life", word:"Destitute", pos:"Adj.", hindi:"बदहाली" },
+  { id:426, phrase:"One who investigates and solves crimes", word:"Detective", pos:"N.", hindi:"जासूस" },
+  { id:427, phrase:"The action of discouraging an action or event through instilling doubt or fear of the consequences", word:"Deterrence", pos:"N.", hindi:"रुकावट डालना" },
+  { id:428, phrase:"Showing a skilful use of underhand tactics to achieve goals", word:"Devious", pos:"Adj.", hindi:"धूर्त" },
+  { id:429, phrase:"Skilful with your hands", word:"Dexterous", pos:"Adj.", hindi:"निपुण" },
+  { id:430, phrase:"Determine the nature of the disease", word:"Diagnose", pos:"V.", hindi:"रोग पहचानना" },
+  { id:431, phrase:"The process of deciding the nature of a disease by examination", word:"Diagnosis", pos:"N.", hindi:"रोग की पहचान" },
+  { id:432, phrase:"A particular form of a language which is peculiar to a specific region", word:"Dialect", pos:"N.", hindi:"बोली" },
+  { id:433, phrase:"Bitter and violent attack in words", word:"Diatribe", pos:"N.", hindi:"आक्षेप" },
+  { id:434, phrase:"A ruler with total power over a country, typically one who has obtained control by force", word:"Dictator", pos:"N.", hindi:"तानाशाह" },
+  { id:435, phrase:"Giving orders in a manner that permits no refusal", word:"Dictatorial", pos:"Adj.", hindi:"तानाशाही" },
+  { id:436, phrase:"A book giving meaning of various words", word:"Dictionary", pos:"N.", hindi:"शब्दकोश" },
+  { id:437, phrase:"Spread over a wide area or between a large number of people", word:"Diffuse", pos:"Adj.", hindi:"फैला हुआ" },
+  { id:438, phrase:"A situation requiring a choice between equally undesirable alternatives or confusions", word:"Dilemma", pos:"N.", hindi:"दुविधा" },
+  { id:439, phrase:"A dabbler in the art and literature", word:"Dilettante", pos:"N.", hindi:"मस्तमौला" },
+  { id:440, phrase:"Showing care and effort in your work / duties", word:"Diligent", pos:"Adj.", hindi:"मेहनती" },
+  { id:441, phrase:"Irresistible craving for alcoholic drinks", word:"Dipsomania", pos:"N.", hindi:"शराब की लत" },
+  { id:442, phrase:"A book of names and addresses", word:"Directory", pos:"N.", hindi:"नाम और पते की पुस्तक" },
+  { id:443, phrase:"A song sung in the past at a funeral or for a dead person", word:"Dirge", pos:"N.", hindi:"शोकगीत" },
+  { id:444, phrase:"An act that has disastrous consequences", word:"Disaster", pos:"N.", hindi:"आपदा" },
+  { id:445, phrase:"A heavy round plate of metal thrown by an athlete", word:"Discus", pos:"N.", hindi:"चक्का फेंक प्रतियोगिता" },
+  { id:446, phrase:"The state of being deprived of a right or privilege, especially the right to vote", word:"Disenfranchisement", pos:"N.", hindi:"मताधिकार से वंचित करना" },
+  { id:447, phrase:"An act that makes one feel morally bad or ashamed", word:"Disgraceful", pos:"Adj.", hindi:"शर्मनाक" },
+];
+
+const tabs = ["One Word Sub.", "Idioms", "Synonyms", "Antonyms", "Spelling"];
+const posColor = { "V.":"#6C63FF","N.":"#00B4D8","Adj.":"#F77F00","Adv.":"#43AA8B","—":"#888" };
+
+// ── Persist bookmarks across sessions ──
+function loadBookmarks() {
+  try { return JSON.parse(localStorage.getItem('ssc_bookmarks') || '{}'); } catch(e) { return {}; }
+}
+function saveBookmarks(b) {
+  try { localStorage.setItem('ssc_bookmarks', JSON.stringify(b)); } catch(e) {}
+}
+function loadStarred() {
+  try { return JSON.parse(localStorage.getItem('ssc_starred') || '{}'); } catch(e) { return {}; }
+}
+function saveStarred(s) {
+  try { localStorage.setItem('ssc_starred', JSON.stringify(s)); } catch(e) {}
+}
+
+// ── Text-to-Speech ──
+function speakWord(word, btn) {
+  if (!window.speechSynthesis) { alert('Text-to-speech not supported in this browser.'); return; }
+  window.speechSynthesis.cancel();
+  const original = btn ? btn.innerHTML : '';
+  function doSpeak() {
+    const utt = new SpeechSynthesisUtterance(word);
+    utt.lang = 'en-US';
+    utt.rate = 0.82;
+    utt.pitch = 1.0;
+    utt.volume = 1.0;
+    if (btn) btn.innerHTML = '🔉 Speaking…';
+    utt.onend = function() { if (btn) btn.innerHTML = original; };
+    utt.onerror = function() { if (btn) btn.innerHTML = original; };
+    window.speechSynthesis.speak(utt);
+  }
+  // On some browsers voices load async — wait for them
+  if (window.speechSynthesis.getVoices().length === 0) {
+    window.speechSynthesis.addEventListener('voiceschanged', function handler() {
+      window.speechSynthesis.removeEventListener('voiceschanged', handler);
+      doSpeak();
+    });
+  } else {
+    doSpeak();
+  }
+}
+
+let state = {
+  dark: false,
+  activeTab: 0,
+  revealed: {},
+  bookmarks: loadBookmarks(),
+  starred: loadStarred(),
+  globalMode: null,
+  showBookmarks: false,
+  bookmarkTab: 0,
+  bmRevealed: {},
+  bmGlobalMode: null
+};
+
+function setState(patch) {
+  Object.assign(state, patch);
+  if (patch.bookmarks !== undefined) saveBookmarks(state.bookmarks);
+  if (patch.starred !== undefined) saveStarred(state.starred);
+  render();
+}
+
+function isRevealed(id) {
+  if (state.globalMode === 'all') return true;
+  if (state.globalMode === 'none') return false;
+  return !!state.revealed[state.activeTab + '-' + id];
+}
+
+// Fast toggle: only patch the clicked card's DOM, no full re-render
+function toggleCard(id) {
+  const key = state.activeTab + '-' + id;
+  state.revealed[key] = !state.revealed[key];
+  state.globalMode = null;
+  const item = owsData.find(x => x.id === id);
+  const open = !!state.revealed[key];
+  const d = state.dark;
+  const subtext = d ? '#9fa8da' : '#555577';
+  const cardEl = document.getElementById('card-' + id);
+  if (!cardEl) return;
+  cardEl.className = 'card' + (open ? ' open' : '');
+  const bm = isBookmarked(id);
+  const star = isStarred(id);
+  const bmBtn = `<button class="bm-btn" onclick="event.stopPropagation();toggleBookmark(${id})">${star?'⭐':(bm?'🔖':'🏷️')}</button>`;
+  cardEl.innerHTML = cardInnerHTML(item, open, bmBtn, d, subtext);
+}
+
+function toggleBookmark(id) {
+  const key = state.activeTab + '-' + id;
+  const b = Object.assign({}, state.bookmarks);
+  const s = Object.assign({}, state.starred);
+  if (!b[key]) {
+    // Not bookmarked → bookmark it
+    b[key] = true;
+  } else if (!s[key]) {
+    // Bookmarked → star it (double-bookmark = most important)
+    s[key] = true;
+  } else {
+    // Already starred → remove both
+    delete b[key];
+    delete s[key];
+  }
+  saveBookmarks(b);
+  saveStarred(s);
+  state.bookmarks = b;
+  state.starred = s;
+  // Update the bookmark button
+  const cardEl = document.getElementById('card-' + id);
+  if (cardEl) {
+    const btn = cardEl.querySelector('.bm-btn');
+    if (btn) btn.textContent = s[key] ? '⭐' : (b[key] ? '🔖' : '🏷️');
+  }
+  // Update header counts
+  const countEl = document.getElementById('bm-total');
+  if (countEl) {
+    const total = totalBookmarks();
+    countEl.textContent = total > 0 ? total : '';
+    countEl.style.display = total > 0 ? '' : 'none';
+  }
+  const starCountEl = document.getElementById('star-total');
+  if (starCountEl) {
+    const ts = totalStarred();
+    starCountEl.textContent = ts > 0 ? ts : '';
+    starCountEl.style.display = ts > 0 ? '' : 'none';
+  }
+}
+
+function isBookmarked(id) { return !!state.bookmarks[state.activeTab + '-' + id]; }
+function isStarred(id) { return !!state.starred[state.activeTab + '-' + id]; }
+function getBookmarked(tabIdx) {
+  if (tabIdx !== 0) return [];
+  return owsData.filter(item => state.bookmarks[tabIdx + '-' + item.id]);
+}
+function getStarred(tabIdx) {
+  if (tabIdx !== 0) return [];
+  return owsData.filter(item => state.starred[tabIdx + '-' + item.id]);
+}
+function totalBookmarks() { return tabs.reduce((a,_,i) => a + getBookmarked(i).length, 0); }
+function totalStarred() { return tabs.reduce((a,_,i) => a + getStarred(i).length, 0); }
+
+function isBmRevealed(tabIdx, id) {
+  if (state.bmGlobalMode === 'all') return true;
+  if (state.bmGlobalMode === 'none') return false;
+  return !!state.bmRevealed[tabIdx + '-' + id];
+}
+function toggleBmCard(tabIdx, id) {
+  const key = tabIdx + '-' + id;
+  state.bmRevealed[key] = !state.bmRevealed[key];
+  state.bmGlobalMode = null;
+  const item = owsData.find(x => x.id === id);
+  const open = !!state.bmRevealed[key];
+  const d = state.dark;
+  const subtext = d ? '#9fa8da' : '#555577';
+  const cardEl = document.getElementById('card-' + id);
+  if (!cardEl) return;
+  cardEl.className = 'card' + (open ? ' open' : '');
+  const starred = !!state.starred[tabIdx + '-' + id];
+  const bmBtn = '<button class="bm-btn" onclick="event.stopPropagation();toggleBookmark(' + id + ')">' + (starred ? '⭐' : '🔖') + '</button>';
+  cardEl.innerHTML = cardInnerHTML(item, open, bmBtn, d, subtext);
+}
+function bmShowAll() { setState({ bmGlobalMode: 'all' }); }
+function bmHideAll() { setState({ bmGlobalMode: 'none', bmRevealed: {} }); }
+
+function cardInnerHTML(item, open, bmBtn, d, subtext) {
+  const ttsBtn = `<button class="tts-btn" onclick="event.stopPropagation();speakWord('${item.word.replace(/'/g,"\\'")}',this)" title="Pronounce">🔊</button>`;
+  return `
+    <div class="top-row">
+      <div class="word-area">
+        <span class="word-num" style="color:${subtext}">${item.id}.</span>
+        <span class="word-text" style="color:${d?'#e8eaf6':'#1a1a2e'}">${item.word}</span>
+        ${open ? ttsBtn : ''}
+        <span class="pos-badge" style="background:${posColor[item.pos]||'#888'}">${item.pos}</span>
+      </div>
+      <div class="right-area">
+        <span class="arrow">${open?'▲':'▼'}</span>
+        ${bmBtn}
+      </div>
+    </div>
+    ${open ? `<div class="reveal-section">
+          <div class="eng-box" style="background:${d?'#1e2540':'#f0f4ff'}">
+            <div class="label" style="color:${d?'#7986cb':'#8888bb'}">English Meaning</div>
+            <div style="font-size:13.5px;color:${subtext};line-height:1.6">${item.phrase}</div>
+          </div>
+          <div class="hindi-box" style="background:${d?'#2a2060':'#ede9ff'};border-color:${d?'#4a4080':'#d0c4ff'}">
+            <div class="label" style="color:${d?'#9f8fff':'#7755cc'}">हिंदी अर्थ</div>
+            <div style="font-size:15px;font-weight:700;color:${d?'#c9b8ff':'#5540cc'};font-family:'Noto Sans Devanagari',sans-serif;line-height:1.6">${item.hindi}</div>
+          </div>
+        </div>` : ''}
+  `;
+}
+
+function cardHTML(item, open, bmBtn, onClickAttr, d, subtext) {
+  return `<div id="card-${item.id}" class="card${open?' open':''}" ${onClickAttr} style="background:${d?'#1c1f2e':'#fff'}">${cardInnerHTML(item, open, bmBtn, d, subtext)}</div>`;
+}
+
+function render() {
+  document.body.className = state.dark ? 'dark' : 'light';
+  const d = state.dark;
+  const subtext = d ? '#9fa8da' : '#555577';
+  const total = totalBookmarks();
+  let html = '';
+
+  // ── BOOKMARK PAGE ──
+  if (state.showBookmarks) {
+    const bmItems = getBookmarked(state.bookmarkTab);
+    const starItems = getStarred(state.bookmarkTab);
+    const ts = totalStarred();
+    const bShowActive = state.bmGlobalMode === 'all';
+    const bHideActive = state.bmGlobalMode === 'none';
+    html += `<div class="bm-page">
+      <div class="bm-header" style="background:${d?'#13162a':'#6C63FF'}">
+        <button class="bm-back" onclick="setState({showBookmarks:false})">← Back</button>
+        <div style="flex:1">
+          <div style="font-size:17px;font-weight:800;color:#fff">🔖 My Bookmarks</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.7)">${total} saved · <span style="color:#FFD700;font-weight:800">⭐ ${ts} most important</span></div>
+        </div>
+      </div>
+      <div class="tab-scroll" style="background:${d?'#13162a':'#5558dd'};flex-shrink:0">
+        ${tabs.map((t,i)=>{ const c=getBookmarked(i).length; return `<button class="tab-btn ${state.bookmarkTab===i?'active':'inactive'}" onclick="setState({bookmarkTab:${i}})">${t}${c>0?`<span class="bm-count">${c}</span>`:''}</button>`; }).join('')}
+      </div>
+      <div class="bm-cards">`;
+
+    if (bmItems.length === 0) {
+      html += `<div class="empty" style="color:${subtext}">
+        <div style="font-size:52px">📭</div>
+        <div style="margin-top:12px;font-size:16px;font-weight:700">No bookmarks here yet</div>
+        <div style="margin-top:6px;font-size:13px">Tap 🏷️ once to save · tap again for ⭐ Most Important.</div>
+      </div>`;
+    } else {
+      html += `<div style="display:flex;gap:8px;margin-bottom:12px">
+        <button onclick="bmShowAll()" style="flex:1;padding:9px 0;border-radius:12px;border:none;cursor:pointer;font-weight:700;font-size:13px;background:${bShowActive?(d?'#3d3f8f':'#6C63FF'):(d?'#1c1f2e':'#e8eaff')};color:${bShowActive?'#fff':(d?'#9fa8da':'#5557aa')}">👁️ Show All</button>
+        <button onclick="bmHideAll()" style="flex:1;padding:9px 0;border-radius:12px;border:none;cursor:pointer;font-weight:700;font-size:13px;background:${bHideActive?(d?'#3d3f8f':'#6C63FF'):(d?'#1c1f2e':'#e8eaff')};color:${bHideActive?'#fff':(d?'#9fa8da':'#5557aa')}">🙈 Hide All</button>
+      </div>`;
+
+      // ── ⭐ MOST IMPORTANT section ──
+      if (starItems.length > 0) {
+        html += `<div style="background:${d?'#2a2010':'#fffbea'};border:2px solid #FFD700;border-radius:14px;padding:12px 12px 4px;margin-bottom:18px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+            <span style="font-size:22px">⭐</span>
+            <div>
+              <div style="font-size:14px;font-weight:800;color:${d?'#FFD700':'#b8860b'}">Most Important</div>
+              <div style="font-size:11px;color:${subtext}">${starItems.length} word${starItems.length>1?'s':''} — tap again to remove</div>
+            </div>
+          </div>`;
+        starItems.forEach(item => {
+          const open = isBmRevealed(state.bookmarkTab, item.id);
+          const bmBtn = `<button class="bm-btn" onclick="event.stopPropagation();toggleBookmark(${item.id})">⭐</button>`;
+          html += cardHTML(item, open, bmBtn, `onclick="toggleBmCard(${state.bookmarkTab},${item.id})"`, d, subtext);
+        });
+        html += `</div>`;
+      }
+
+      // ── 🔖 Regular bookmarks (non-starred) ──
+      const regularItems = bmItems.filter(item => !state.starred[state.bookmarkTab + '-' + item.id]);
+      if (regularItems.length > 0) {
+        if (starItems.length > 0) {
+          html += `<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:${subtext};margin-bottom:10px;opacity:0.7">🔖 All Bookmarks (${regularItems.length})</div>`;
+        }
+        regularItems.forEach(item => {
+          const open = isBmRevealed(state.bookmarkTab, item.id);
+          const bmBtn = `<button class="bm-btn" onclick="event.stopPropagation();toggleBookmark(${item.id})">🔖</button>`;
+          html += cardHTML(item, open, bmBtn, `onclick="toggleBmCard(${state.bookmarkTab},${item.id})"`, d, subtext);
+        });
+      }
+    }
+    html += `</div></div>`;
+    document.getElementById('app').innerHTML = html;
+    return;
+  }
+
+  // ── MAIN PAGE ──
+  html += `<div style="position:sticky;top:0;z-index:100;background:${d?'#13162a':'#6C63FF'};box-shadow:0 2px 12px rgba(0,0,0,0.18)">
+    <div style="max-width:600px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div style="font-size:18px;font-weight:800;color:#fff">📚 SSC Vocab</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.7);margin-top:1px">Blackbook · ${owsData.length} Words loaded</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button onclick="setState({showBookmarks:true})" style="background:rgba(255,255,255,0.18);border:none;border-radius:20px;padding:7px 12px;color:#fff;cursor:pointer;font-size:13px;font-weight:700;display:flex;align-items:center;gap:5px">🔖${total>0?`<span id="bm-total" style="background:#FFD700;color:#333;border-radius:10px;padding:1px 7px;font-size:11px;font-weight:800">${total}</span>`:`<span id="bm-total" style="display:none"></span>`}${totalStarred()>0?`<span style="margin-left:2px">⭐</span><span id="star-total" style="background:#ff9900;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;font-weight:800">${totalStarred()}</span>`:`<span id="star-total" style="display:none"></span>`}</button>
+        <button onclick="setState({dark:${!d}})" style="background:rgba(255,255,255,0.18);border:none;border-radius:20px;padding:7px 12px;color:#fff;cursor:pointer;font-size:15px">${d?'☀️':'🌙'}</button>
+      </div>
+    </div>
+    <div class="tab-scroll">
+      ${tabs.map((t,i)=>`<button class="tab-btn ${state.activeTab===i?'active':'inactive'}" onclick="setState({activeTab:${i}})">${t}${i>0?' 🔒':''}</button>`).join('')}
+    </div>
+  </div>`;
+
+  if (state.activeTab === 0) {
+    const showActive = state.globalMode === 'all';
+    const hideActive = state.globalMode === 'none';
+    html += `<div class="ctrl-bar">
+      <button class="ctrl-btn" onclick="setState({globalMode:'all'})" style="background:${showActive?(d?'#3d3f8f':'#6C63FF'):(d?'#1c1f2e':'#e8eaff')};color:${showActive?'#fff':(d?'#9fa8da':'#5557aa')}">👁️ Show All</button>
+      <button class="ctrl-btn" onclick="setState({globalMode:'none',revealed:{}})" style="background:${hideActive?(d?'#3d3f8f':'#6C63FF'):(d?'#1c1f2e':'#e8eaff')};color:${hideActive?'#fff':(d?'#9fa8da':'#5557aa')}">🙈 Hide All</button>
+    </div>`;
+  }
+
+  html += `<div style="max-width:600px;margin:0 auto;padding:10px 16px 32px">`;
+
+  if (state.activeTab > 0) {
+    html += `<div class="coming" style="color:${subtext}"><div style="font-size:52px">🚧</div><div style="font-size:18px;font-weight:700;margin-top:10px">Coming Soon!</div><div style="font-size:14px;margin-top:6px">${tabs[state.activeTab]} section will be added soon.</div></div>`;
+  } else {
+    owsData.forEach(item => {
+      const open = isRevealed(item.id);
+      const bm = isBookmarked(item.id);
+      const star = isStarred(item.id);
+      const bmBtn = `<button class="bm-btn" onclick="event.stopPropagation();toggleBookmark(${item.id})">${star?'⭐':(bm?'🔖':'🏷️')}</button>`;
+      html += cardHTML(item, open, bmBtn, `onclick="toggleCard(${item.id})"`, d, subtext);
+    });
+  }
+
+  html += `</div>`;
+  document.getElementById('app').innerHTML = html;
+}
+
+render();
+</script>
+</body>
+</html>
